@@ -2,5 +2,11 @@ Execute (BuildCurlArgv: builds the expected curl argv):
   let g:result = ollama_translate#BuildCurlArgv('http://localhost:11434', '{"a":1}')
 
 Then:
-  AssertEqual ['curl', '-sS', '-f', '-X', 'POST',
+  AssertEqual ['curl', '-sS', '-X', 'POST',
         \ 'http://localhost:11434/api/generate', '-d', '{"a":1}'], g:result
+
+Execute (BuildCurlArgv: does not use -f, so HTTP error bodies reach ParseResponse):
+  let g:result = ollama_translate#BuildCurlArgv('http://localhost:11434', '{}')
+
+Then:
+  AssertEqual -1, index(g:result, '-f')

@@ -25,3 +25,10 @@ Execute (ParseResponse: returns ok=0 when "response" field is not a string):
 Then:
   AssertEqual 0, g:result.ok
   AssertEqual 1, has_key(g:result, 'error')
+
+Execute (ParseResponse: surfaces Ollama's error message from an error body):
+  let g:result = ollama_translate#ParseResponse('{"error": "model ''llama3.1'' not found"}')
+
+Then:
+  AssertEqual 0, g:result.ok
+  AssertEqual "model 'llama3.1' not found", g:result.error

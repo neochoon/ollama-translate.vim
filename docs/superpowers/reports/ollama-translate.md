@@ -151,3 +151,24 @@ entry, since they're exactly the kind of "why" a diff alone doesn't show.
 **Deviations from the plan:** Item 2 above (echoerr → echohl/echomsg) is a user-approved deviation from the plan's Data Flow section, which specified `echoerr`. Documented here per CLAUDE.md's "deviations" requirement.
 
 **Files touched:** `autoload/ollama_translate.vim`, `README.md`, `docs/superpowers/plans/2026-11-03-ollama-translate.md` (newly committed), `docs/superpowers/reports/ollama-translate.md` (this file).
+
+## Issue #6: Language name in prompt + surface Ollama errors
+
+**Intent:** Fix wrong-language output from small models and the opaque `curl exit code 22` error on a missing model ([#6](https://github.com/neochoon/ollama-translate.vim/issues/6)).
+
+**What was built:**
+- `s:LanguageName()` with a small code→name table (17 common languages); `BuildRequest` now says "into Korean" instead of "into ko". Lookup is case-insensitive; unknown values pass through unchanged.
+- `BuildCurlArgv` no longer passes `-f`; `ParseResponse` checks for an `{"error": "..."}` body first and returns Ollama's message verbatim.
+
+**Key decisions / trade-offs:**
+- Dropped `-f` rather than switching to `--fail-with-body`: the latter needs curl >= 7.76 and would break on older distros. Without `-f`, curl's non-zero exit is reserved for transport failures (connection refused, DNS), which the existing exit-code path still reports; HTTP errors now flow into `ParseResponse`. A non-JSON error body (e.g. an HTML 502 from a proxy) falls through to the existing "Failed to parse" message.
+- Kept the `llama3.1` default: once the error says "model not found" the fix is self-evident, and changing a default is a public behavior change. README now says to pull it or override it.
+- Skipped a separate spec/plan (small change, scope agreed in conversation).
+
+**Deviations from the plan:** N/A (no plan document for this change).
+
+**Verification:** `make test` 18/18 (25 assertions). Manual end-to-end against local Ollama: `llama3.1` → "Ollama translate: model 'llama3.1' not found"; `gemma3:4b` + `ko` → Korean output (previously Chinese).
+
+**Files touched:** `autoload/ollama_translate.vim`, `tests/build_request.vader`, `tests/parse_response.vader`, `tests/build_curl_argv.vader`, `README.md`, this file.
+
+**Follow-ups / known gaps:** None.
