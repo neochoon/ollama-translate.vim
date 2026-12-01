@@ -32,6 +32,13 @@ let g:ollama_translate_target_lang = 'ko'
 let g:ollama_translate_timeout_ms = 60000
 ```
 
+The default model `llama3.1` must be pulled (`ollama pull llama3.1`), or set
+`g:ollama_translate_model` to a model you already have (`ollama list`).
+
+`g:ollama_translate_target_lang` accepts a common language code (`ko`, `ja`,
+`zh`, `en`, `fr`, ...), which is spelled out as the language name in the
+prompt, or any language name directly (e.g. `'Brazilian Portuguese'`).
+
 ## Usage
 
 Press `<leader>tr` (or run `:OllamaTranslate`) in any buffer. The whole
@@ -40,7 +47,8 @@ vertical split scratch buffer. Save it yourself with `:w` if you want to
 keep it as a file.
 
 On failure (Ollama not running, timeout, unexpected response), an error is
-shown on the status line and no split is opened.
+shown on the status line and no split is opened. Errors reported by Ollama
+itself, such as `model 'llama3.1' not found`, are shown verbatim.
 
 Note: the entire buffer is sent as-is to the configured
 `g:ollama_translate_host` — only point this at a host you trust.

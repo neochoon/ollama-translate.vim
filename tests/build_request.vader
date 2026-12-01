@@ -6,13 +6,37 @@ Then:
   AssertEqual 'llama3.1', g:decoded.model
   AssertEqual v:false, g:decoded.stream
 
-Execute (BuildRequest: prompt mentions target language and contains the source text):
+Execute (BuildRequest: prompt names the target language and contains the source text):
   let g:result = ollama_translate#BuildRequest('hello world', 'ko', 'llama3.1')
   let g:decoded = json_decode(g:result)
 
 Then:
-  AssertEqual 1, g:decoded.prompt =~# 'ko'
+  AssertEqual 1, g:decoded.prompt =~# 'into Korean\.'
   AssertEqual 1, g:decoded.prompt =~# 'hello world'
+
+Execute (BuildRequest: language code lookup is case-insensitive):
+  let g:decoded = json_decode(ollama_translate#BuildRequest('hi', 'KO', 'm'))
+
+Then:
+  AssertEqual 1, g:decoded.prompt =~# 'into Korean\.'
+
+Execute (BuildRequest: maps other common codes such as ja):
+  let g:decoded = json_decode(ollama_translate#BuildRequest('hi', 'ja', 'm'))
+
+Then:
+  AssertEqual 1, g:decoded.prompt =~# 'into Japanese\.'
+
+Execute (BuildRequest: full language names pass through unchanged):
+  let g:decoded = json_decode(ollama_translate#BuildRequest('hi', 'Brazilian Portuguese', 'm'))
+
+Then:
+  AssertEqual 1, g:decoded.prompt =~# 'into Brazilian Portuguese\.'
+
+Execute (BuildRequest: unknown codes pass through unchanged):
+  let g:decoded = json_decode(ollama_translate#BuildRequest('hi', 'xx', 'm'))
+
+Then:
+  AssertEqual 1, g:decoded.prompt =~# 'into xx\.'
 
 Execute (BuildRequest: preserves newlines in multi-line source text):
   let g:result = ollama_translate#BuildRequest("line one\nline two", 'ko', 'llama3.1')

@@ -1,5 +1,20 @@
+" Small models often misread bare ISO codes (e.g. 'ko' produced Chinese with
+" gemma3:4b), so common codes are spelled out in the prompt. Anything not in
+" the table is passed through as-is, so full names like 'Korean' still work.
+let s:language_names = {
+      \ 'ar': 'Arabic', 'de': 'German', 'en': 'English', 'es': 'Spanish',
+      \ 'fr': 'French', 'hi': 'Hindi', 'id': 'Indonesian', 'it': 'Italian',
+      \ 'ja': 'Japanese', 'ko': 'Korean', 'nl': 'Dutch', 'pt': 'Portuguese',
+      \ 'ru': 'Russian', 'th': 'Thai', 'tr': 'Turkish', 'vi': 'Vietnamese',
+      \ 'zh': 'Chinese',
+      \ }
+
+function! s:LanguageName(lang) abort
+  return get(s:language_names, tolower(a:lang), a:lang)
+endfunction
+
 function! ollama_translate#BuildRequest(text, target_lang, model) abort
-  let prompt = 'Translate the following text into ' . a:target_lang
+  let prompt = 'Translate the following text into ' . s:LanguageName(a:target_lang)
         \ . ". Output only the translated text, with no explanations"
         \ . " and no markdown code fences.\n\n" . a:text
   let payload = {
@@ -17,6 +32,12 @@ function! ollama_translate#ParseResponse(json_str) abort
     return {'ok': 0, 'error': 'Failed to parse Ollama response: ' . v:exception}
   endtry
 
+  " curl runs without -f, so HTTP error responses arrive here as
+  " {"error": "..."} bodies (e.g. "model 'x' not found").
+  if type(decoded) == v:t_dict && type(get(decoded, 'error', v:null)) == v:t_string
+    return {'ok': 0, 'error': decoded.error}
+  endif
+
   if type(decoded) != v:t_dict
         \ || !has_key(decoded, 'response')
         \ || type(decoded.response) != v:t_string
@@ -27,7 +48,7 @@ function! ollama_translate#ParseResponse(json_str) abort
 endfunction
 
 function! ollama_translate#BuildCurlArgv(host, payload) abort
-  return ['curl', '-sS', '-f', '-X', 'POST', a:host . '/api/generate', '-d', a:payload]
+  return ['curl', '-sS', '-X', 'POST', a:host . '/api/generate', '-d', a:payload]
 endfunction
 
 let s:job_output = []
