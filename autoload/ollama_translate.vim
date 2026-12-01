@@ -51,7 +51,21 @@ function! ollama_translate#BuildCurlArgv(host, payload) abort
   return ['curl', '-sS', '-X', 'POST', a:host . '/api/generate', '-d', a:payload]
 endfunction
 
+" Explicit leftabove/rightbelow modifiers make placement independent of the
+" user's 'splitright'/'splitbelow' settings.
+let s:split_commands = {
+      \ 'right': 'rightbelow vnew',
+      \ 'left': 'leftabove vnew',
+      \ 'below': 'rightbelow new',
+      \ 'above': 'leftabove new',
+      \ }
+
+function! ollama_translate#SplitCommand(placement) abort
+  return get(s:split_commands, a:placement, s:split_commands.right)
+endfunction
+
 let s:job_output = []
+let s:source_filetype = ''
 let s:timer = -1
 let s:active_job = v:null
 let s:timed_out = 0
@@ -72,6 +86,9 @@ function! ollama_translate#Translate() abort
   let argv = ollama_translate#BuildCurlArgv(host, payload)
 
   let s:job_output = []
+  " Captured now: by the time the response arrives the user may have
+  " switched to another buffer.
+  let s:source_filetype = &filetype
   let s:timed_out = 0
   echo 'Translating via Ollama...'
 
@@ -129,12 +146,17 @@ function! s:OnOllamaClose(channel) abort
     return
   endif
 
-  call s:ShowTranslation(result.text)
+  call ollama_translate#ShowTranslation(result.text, s:source_filetype,
+        \ get(g:, 'ollama_translate_split', 'right'))
 endfunction
 
-function! s:ShowTranslation(text) abort
-  vnew
+function! ollama_translate#ShowTranslation(text, filetype, placement) abort
+  execute ollama_translate#SplitCommand(a:placement)
   setlocal buftype=nofile bufhidden=wipe noswapfile
   call setline(1, split(a:text, "\n"))
+  " Set after the content is in place so filetype plugins see the text.
+  if a:filetype !=# ''
+    let &l:filetype = a:filetype
+  endif
   normal! gg
 endfunction

@@ -172,3 +172,26 @@ entry, since they're exactly the kind of "why" a diff alone doesn't show.
 **Files touched:** `autoload/ollama_translate.vim`, `tests/build_request.vader`, `tests/parse_response.vader`, `tests/build_curl_argv.vader`, `README.md`, this file.
 
 **Follow-ups / known gaps:** None.
+
+## Issues #8 + #9: Translation window filetype and placement
+
+**Intent:** Give the translation buffer the source's syntax highlighting ([#8](https://github.com/neochoon/ollama-translate.vim/issues/8)) and open it on a predictable side, defaulting to the right of the source ([#9](https://github.com/neochoon/ollama-translate.vim/issues/9)).
+
+**What was built:**
+- `ollama_translate#SplitCommand(placement)`: pure mapping `right|left|below|above` → `rightbelow vnew|leftabove vnew|rightbelow new|leftabove new`; unknown values fall back to `right`.
+- `s:ShowTranslation` became `ollama_translate#ShowTranslation(text, filetype, placement)` so it can be vader-tested; it sets `&l:filetype` after filling the buffer.
+- `Translate()` captures the source `&filetype` up front (the user may switch buffers before the response arrives); placement comes from `g:ollama_translate_split` (default `'right'`).
+
+**Key decisions / trade-offs:**
+- Explicit `rightbelow`/`leftabove` modifiers instead of plain `vnew`, so placement no longer depends on the user's `splitright`/`splitbelow`. Before this, with default Vim settings, the translation appeared on the **left**.
+- Set full `filetype` rather than only `syntax`, so indent/ftplugin settings match too. #8 flagged a risk that LSP clients would attach to the scratch buffer; verified with the maintainer's real vimrc (coc.nvim + vim-lsp) on `.md` and `.py` files: no errors or diagnostics noise, so the `syntax`-only fallback wasn't needed.
+- Unknown `g:ollama_translate_split` values silently fall back to `right` rather than erroring: a typo still produces a usable result.
+- Both issues touch only the window-opening code, so they share one branch/PR.
+
+**Deviations from the plan:** N/A (no plan document; scope agreed in conversation).
+
+**Verification:** `make test` 29/29 (41 assertions), new tests seen failing first (E117 unknown function). Manual end-to-end with the user's `~/.vimrc` against local Ollama (`gemma3:4b`): translation window is right-most, `ft=markdown` / `ft=python`, `buftype=nofile`, no error messages.
+
+**Files touched:** `autoload/ollama_translate.vim`, `tests/split_command.vader` (new), `tests/show_translation.vader` (new), `README.md`, this file.
+
+**Follow-ups / known gaps:** None.

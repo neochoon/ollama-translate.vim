@@ -1,0 +1,14 @@
+Execute (SplitCommand: right opens a vertical split on the right):
+  AssertEqual 'rightbelow vnew', ollama_translate#SplitCommand('right')
+
+Execute (SplitCommand: left opens a vertical split on the left):
+  AssertEqual 'leftabove vnew', ollama_translate#SplitCommand('left')
+
+Execute (SplitCommand: below opens a horizontal split below):
+  AssertEqual 'rightbelow new', ollama_translate#SplitCommand('below')
+
+Execute (SplitCommand: above opens a horizontal split above):
+  AssertEqual 'leftabove new', ollama_translate#SplitCommand('above')
+
+Execute (SplitCommand: unknown values fall back to right):
+  AssertEqual 'rightbelow vnew', ollama_translate#SplitCommand('sideways')
