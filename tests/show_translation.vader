@@ -8,26 +8,26 @@ After:
   set nosplitright nosplitbelow
 
 Execute (ShowTranslation: fills a scratch buffer with the translated lines):
-  call ollama_translate#ShowTranslation("one\ntwo", '', 'right')
+  call ollama_translate#ShowTranslation("one\ntwo", '', 'right', 0)
 
 Then:
   AssertEqual ['one', 'two'], getline(1, '$')
   AssertEqual 'nofile', &buftype
 
 Execute (ShowTranslation: inherits the given filetype):
-  call ollama_translate#ShowTranslation('# Title', 'markdown', 'right')
+  call ollama_translate#ShowTranslation('# Title', 'markdown', 'right', 0)
 
 Then:
   AssertEqual 'markdown', &filetype
 
 Execute (ShowTranslation: leaves filetype empty when the source had none):
-  call ollama_translate#ShowTranslation('text', '', 'right')
+  call ollama_translate#ShowTranslation('text', '', 'right', 0)
 
 Then:
   AssertEqual '', &filetype
 
 Execute (ShowTranslation: 'right' puts the translation right of the source even with nosplitright):
-  call ollama_translate#ShowTranslation('text', '', 'right')
+  call ollama_translate#ShowTranslation('text', '', 'right', 0)
 
 Then:
   AssertEqual 2, winnr('$')
@@ -36,14 +36,14 @@ Then:
 
 Execute (ShowTranslation: 'left' puts the translation left of the source):
   set splitright
-  call ollama_translate#ShowTranslation('text', '', 'left')
+  call ollama_translate#ShowTranslation('text', '', 'left', 0)
 
 Then:
   AssertEqual winnr(), winnr('h')
   AssertNotEqual winnr(), winnr('l')
 
 Execute (ShowTranslation: 'below' puts the translation below the source):
-  call ollama_translate#ShowTranslation('text', '', 'below')
+  call ollama_translate#ShowTranslation('text', '', 'below', 0)
 
 Then:
   AssertEqual winnr(), winnr('j')

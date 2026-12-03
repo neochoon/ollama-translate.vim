@@ -31,6 +31,7 @@ let g:ollama_translate_model = 'llama3.1'
 let g:ollama_translate_target_lang = 'ko'
 let g:ollama_translate_timeout_ms = 60000
 let g:ollama_translate_split = 'right'   " 'right' | 'left' | 'below' | 'above'
+let g:ollama_translate_scrollbind = 1    " scroll source and translation together
 ```
 
 The default model `llama3.1` must be pulled (`ollama pull llama3.1`), or set
@@ -46,7 +47,12 @@ Press `<leader>tr` (or run `:OllamaTranslate`) in any buffer. The whole
 buffer is sent to Ollama for translation; the result opens in a new
 scratch split (to the right of the source by default, regardless of your
 `splitright` setting; see `g:ollama_translate_split`) with the source
-buffer's filetype, so syntax highlighting matches. Save it yourself with
+buffer's filetype, so syntax highlighting matches. The two windows scroll
+and move the cursor together (`scrollbind`/`cursorbind`) until you close the
+translation. Alignment is by line number: the model is asked to keep the
+original line breaks, but a model that merges or splits lines will make the
+two sides drift apart; set `g:ollama_translate_scrollbind = 0` to turn this
+off. Save it yourself with
 `:w` if you want to keep it as a file.
 
 On failure (Ollama not running, timeout, unexpected response), an error is

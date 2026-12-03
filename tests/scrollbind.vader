@@ -1,0 +1,59 @@
+Before:
+  only!
+  enew!
+  setlocal noscrollbind nocursorbind
+
+After:
+  only!
+  setlocal noscrollbind nocursorbind
+
+Execute (ShowTranslation: binds scrolling and cursor in both windows when enabled):
+  let g:src_win = win_getid()
+  call ollama_translate#ShowTranslation("a\nb", '', 'right', 1)
+
+Then:
+  AssertEqual 1, &l:scrollbind
+  AssertEqual 1, &l:cursorbind
+  AssertEqual 1, getwinvar(win_id2win(g:src_win), '&scrollbind')
+  AssertEqual 1, getwinvar(win_id2win(g:src_win), '&cursorbind')
+
+Execute (ShowTranslation: leaves both windows unbound when disabled):
+  let g:src_win = win_getid()
+  call ollama_translate#ShowTranslation("a\nb", '', 'right', 0)
+
+Then:
+  AssertEqual 0, &l:scrollbind
+  AssertEqual 0, getwinvar(win_id2win(g:src_win), '&scrollbind')
+
+Execute (scrolling the translation scrolls the source by the same amount):
+  call setline(1, map(range(1, 100), 'string(v:val)'))
+  let g:src_win = win_getid()
+  call ollama_translate#ShowTranslation(join(getline(1, '$'), "\n"), '', 'right', 1)
+  execute "normal! 15\<C-e>"
+  redraw!
+
+Then:
+  AssertEqual 16, line('w0')
+  AssertEqual 16, getwininfo(g:src_win)[0].topline
+
+Execute (translation opens at the source's scroll position, so they start aligned):
+  call setline(1, map(range(1, 100), 'string(v:val)'))
+  normal! 50Gzt
+  let g:src_win = win_getid()
+  call ollama_translate#ShowTranslation(join(getline(1, '$'), "\n"), '', 'right', 1)
+  redraw!
+
+Then:
+  AssertEqual 50, line('w0')
+  AssertEqual 50, line('.')
+  AssertEqual 50, getwininfo(g:src_win)[0].topline
+
+Execute (closing the translation window unbinds the source window):
+  let g:src_win = win_getid()
+  call ollama_translate#ShowTranslation("a\nb", '', 'right', 1)
+  close
+
+Then:
+  AssertEqual g:src_win, win_getid()
+  AssertEqual 0, &l:scrollbind
+  AssertEqual 0, &l:cursorbind

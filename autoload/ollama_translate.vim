@@ -16,7 +16,9 @@ endfunction
 function! ollama_translate#BuildRequest(text, target_lang, model) abort
   let prompt = 'Translate the following text into ' . s:LanguageName(a:target_lang)
         \ . ". Output only the translated text, with no explanations"
-        \ . " and no markdown code fences.\n\n" . a:text
+        \ . " and no markdown code fences. Keep the original line breaks:"
+        \ . " one output line for each input line, so the translation can be"
+        \ . " read side by side with the source.\n\n" . a:text
   let payload = {
         \ 'model': a:model,
         \ 'prompt': prompt,
@@ -147,10 +149,15 @@ function! s:OnOllamaClose(channel) abort
   endif
 
   call ollama_translate#ShowTranslation(result.text, s:source_filetype,
-        \ get(g:, 'ollama_translate_split', 'right'))
+        \ get(g:, 'ollama_translate_split', 'right'),
+        \ get(g:, 'ollama_translate_scrollbind', 1))
 endfunction
 
-function! ollama_translate#ShowTranslation(text, filetype, placement) abort
+" scrollbind aligns windows by line number, so it only lines up as long as
+" the model keeps the line structure (the prompt asks it to).
+function! ollama_translate#ShowTranslation(text, filetype, placement, bind) abort
+  let source_win = win_getid()
+  let source_view = winsaveview()
   execute ollama_translate#SplitCommand(a:placement)
   setlocal buftype=nofile bufhidden=wipe noswapfile
   call setline(1, split(a:text, "\n"))
@@ -159,4 +166,22 @@ function! ollama_translate#ShowTranslation(text, filetype, placement) abort
     let &l:filetype = a:filetype
   endif
   normal! gg
+
+  if a:bind
+    " Start at the source's scroll/cursor position: scrollbind preserves
+    " whatever offset exists when it is turned on. (Not :syncbind, which
+    " was found to desync the windows on the next scroll.)
+    call winrestview({'topline': source_view.topline, 'lnum': source_view.lnum, 'col': 0})
+    setlocal scrollbind cursorbind
+    call win_execute(source_win, 'setlocal scrollbind cursorbind')
+    " The source window would otherwise stay bound after the translation is
+    " closed (bufhidden=wipe fires BufWipeout on close).
+    execute 'autocmd BufWipeout <buffer> ++once call s:Unbind(' . source_win . ')'
+  endif
+endfunction
+
+function! s:Unbind(win_id) abort
+  if win_id2win(a:win_id) > 0
+    call win_execute(a:win_id, 'setlocal noscrollbind nocursorbind')
+  endif
 endfunction
