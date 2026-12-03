@@ -44,3 +44,9 @@ Execute (BuildRequest: preserves newlines in multi-line source text):
 
 Then:
   AssertEqual 1, g:decoded.prompt =~# "line one\nline two"
+
+Execute (BuildRequest: asks the model to keep the original line breaks):
+  let g:decoded = json_decode(ollama_translate#BuildRequest('hi', 'ko', 'm'))
+
+Then:
+  AssertEqual 1, g:decoded.prompt =~# 'line breaks'

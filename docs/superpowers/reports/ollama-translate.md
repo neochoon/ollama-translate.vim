@@ -195,3 +195,24 @@ entry, since they're exactly the kind of "why" a diff alone doesn't show.
 **Files touched:** `autoload/ollama_translate.vim`, `tests/split_command.vader` (new), `tests/show_translation.vader` (new), `README.md`, this file.
 
 **Follow-ups / known gaps:** None.
+
+## Issue #12: Scroll source and translation together
+
+**Intent:** Keep the source and translation windows scrolled together for side-by-side reading ([#12](https://github.com/neochoon/ollama-translate.vim/issues/12)).
+
+**What was built:**
+- `ShowTranslation(text, filetype, placement, bind)` gained a `bind` flag (from `g:ollama_translate_scrollbind`, default `1`). When set, it opens the translation at the source window's `topline`/cursor line, then sets `scrollbind cursorbind` in both windows (`win_execute` for the source).
+- A buffer-local `BufWipeout ++once` autocmd on the translation buffer turns the binding off again in the source window when the translation is closed.
+- The prompt now asks the model to keep the original line breaks (one output line per input line), since `scrollbind` aligns by line number.
+
+**Key decisions / trade-offs:**
+- **No `:syncbind`.** The first version called `syncbind` after binding; the per-option unit tests passed, but an end-to-end check showed the windows drifting apart on the first scroll (translation top 16, source top 6). Isolated in plain Vim with no plugin or vimrc: `scrollbind` alone stays in sync, while adding `syncbind` desyncs. Replaced with `winrestview()` to start the translation at the source's position: `scrollbind` preserves whatever offset exists when enabled, so starting aligned is what matters. Behavioral tests (scroll → compare toplines; open from line 50 → aligned) were added and seen failing before the fix.
+- Line alignment beyond the prompt instruction (padding per paragraph) is left to #5 (chunking).
+
+**Deviations from the plan:** N/A (no plan document; scope from the issue).
+
+**Verification:** `make test` 35/35 (56 assertions). End-to-end with the maintainer's `~/.vimrc` against local Ollama (`gemma3:12b`), 40-line file opened at line 10: output kept 40 lines, translation opened aligned (top 10/10), after 15× `<C-e>` both tops at 25 with matching line content, closing the translation left the source with `noscrollbind nocursorbind`.
+
+**Files touched:** `autoload/ollama_translate.vim`, `tests/scrollbind.vader` (new), `tests/show_translation.vader`, `tests/build_request.vader`, `README.md`, this file.
+
+**Follow-ups / known gaps:** Drift when the model doesn't keep line structure; revisit with #5.
